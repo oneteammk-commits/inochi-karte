@@ -797,11 +797,15 @@ export function StepBasic({
               autoComplete="tel"
               aria-required="true"
               aria-label={t('register.labelEmergencyPhone')}
+              aria-describedby="hint-phone-abroad"
               value={form.emergencyContactPhone}
               onChange={(e) => onChange({ emergencyContactPhone: e.target.value })}
               className="w-full rounded-xl border border-stone-300 px-4 py-3 text-stone-900 outline-none ring-brand/30 transition focus:border-brand focus:ring-2"
               placeholder={t('register.placeholderEmergencyPhone')}
             />
+            <p id="hint-phone-abroad" className="mt-1.5 text-balance text-xs font-medium leading-relaxed text-stone-700">
+              {t('register.hintPhoneAbroad')}
+            </p>
           </label>
         </RequiredField>
       </div>
@@ -872,7 +876,7 @@ function StepOwner({
               autoComplete="tel"
               aria-required="true"
               aria-label={t('register.labelOwnerPhone')}
-              aria-describedby="hint-owner-phone"
+              aria-describedby="hint-owner-phone hint-phone-abroad"
               value={form.emergencyContactPhone}
               onChange={(e) => onChange({ emergencyContactPhone: e.target.value })}
               className={fieldClass}
@@ -880,6 +884,9 @@ function StepOwner({
             />
             <p id="hint-owner-phone" className="mt-1.5 text-xs font-medium leading-relaxed text-stone-700">
               {t('register.hintOwnerPhone')}
+            </p>
+            <p id="hint-phone-abroad" className="mt-1.5 text-balance text-xs font-medium leading-relaxed text-stone-700">
+              {t('register.hintPhoneAbroad')}
             </p>
           </label>
         </RequiredField>

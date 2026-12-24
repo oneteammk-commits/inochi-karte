@@ -521,8 +521,7 @@ export function RegistrationForm() {
             <h1 className="text-2xl font-bold tracking-tight text-black sm:text-3xl">{t('register.title')}</h1>
           </div>
             <p className="mt-3 text-sm text-stone-600 leading-relaxed">
-              {t('register.subtitle1')}<br />
-              {t('register.subtitle2')}
+              {t('register.subtitle1')}
             </p>
                       </header>
 

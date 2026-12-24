@@ -1,6 +1,8 @@
 import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ImeAwareInput } from './ImeAwareField'
+import { BirthDateText } from './BirthDateText'
+import { toWareki } from '../lib/wareki'
 
 /**
  * 生年月日の入力欄（年・月・日）
@@ -99,6 +101,7 @@ export function BirthDateField({
   }
 
   const western = westernOf(era, yearText)
+  const done = isCompleteBirthDate(value) && toWareki(value) !== null
   const hintId = `${id}-hint`
   const resultId = `${id}-result`
   const inputClass =
@@ -150,7 +153,7 @@ export function BirthDateField({
             maxLength={4}
             aria-label={t('register.a11yBirthYear')}
             aria-required="true"
-            aria-describedby={showEra ? `${hintId} ${resultId}` : undefined}
+            aria-describedby={showEra ? `${hintId} ${resultId}` : resultId}
             placeholder={era.base === 0 ? t('register.placeholderYear') : '47'}
             value={yearText}
             onValueChange={(y) => setYear(y)}
@@ -189,15 +192,14 @@ export function BirthDateField({
         </label>
       </div>
       {showEra && (
-        <>
           <p id={hintId} className="mt-1.5 text-xs text-stone-500">
             年は西暦4けた（例：1972）か、元号を選んで数字（例：昭和を選んで47）で入れられます。
           </p>
-          <p id={resultId} aria-live="polite" className="mt-1 text-sm font-semibold text-brand">
-            {era.base !== 0 && western ? `＝西暦${western}年` : ''}
-          </p>
-        </>
       )}
+      {/* 年・月・日がそろったら、すぐ下に和暦（西暦）を出す（全言語共通） */}
+      <p id={resultId} aria-live="polite" className="mt-1 text-sm font-semibold text-brand">
+        {done ? <span className="text-black"><BirthDateText value={value} /></span> : showEra && era.base !== 0 && western ? `＝西暦${western}年` : ''}
+      </p>
     </fieldset>
   )
 }

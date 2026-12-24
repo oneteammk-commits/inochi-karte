@@ -410,7 +410,7 @@
     "labelStayName": "Nama tempat menginap",
     "placeholderStayName": "Contoh: Hotel ABC",
     "labelStayUntil": "Tanggal keberangkatan yang direncanakan",
-    "hintStay": "Untuk mendaftarkan tempat menginap, isi nama tempat dan tanggal keberangkatan yang direncanakan.\nJika rencana belum pasti, Anda dapat mendaftar dengan mengosongkan keduanya.",
+    "hintStay": "Untuk mendaftarkan tempat menginap, isi nama tempat menginap dan tanggal keberangkatan yang direncanakan.\nJika rencana belum pasti, Anda dapat mendaftar dengan mengosongkan keduanya.",
     "errorResidence": "Silakan pilih tempat tinggal Anda.",
     "errorResidenceCountry": "Silakan pilih negara atau wilayah tempat tinggal Anda.",
     "errorStayName": "Silakan isi juga nama tempat menginap.",

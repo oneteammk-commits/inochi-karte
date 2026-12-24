@@ -402,7 +402,7 @@
     "labelStayName": "住宿地点名称",
     "placeholderStayName": "例：ABC酒店",
     "labelStayUntil": "预计离开日期",
-    "hintStay": "如要登记住宿地点，请同时填写名称和预计离开日期。\n如果行程尚未确定，两项都可以留空。",
+    "hintStay": "如要登记住宿地点，请同时填写住宿地点名称和预计离开日期。\n如果行程尚未确定，两项都可以留空。",
     "errorResidence": "请选择居住地。",
     "errorResidenceCountry": "请选择居住的国家或地区。",
     "errorStayName": "请同时填写住宿地点名称。",

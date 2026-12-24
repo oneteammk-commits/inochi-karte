@@ -43,3 +43,18 @@ export function toWareki(value: string): { wareki: string; seireki: string } | n
     seireki: `${p.y}年${p.m}月${p.d}日`,
   }
 }
+
+/** 今日の日付（日本の日付）。カルテを読んだスマホの時刻設定が海外でも、日本の日付で数える */
+function todayInJapan(now: Date): { y: number; m: number; d: number } {
+  const j = new Date(now.getTime() + 9 * 60 * 60 * 1000)
+  return { y: j.getUTCFullYear(), m: j.getUTCMonth() + 1, d: j.getUTCDate() }
+}
+
+/** カルテを読んだ日の満年齢（誕生日の当日に1つ増える）。日付が読めないとき・未来の日付は null（間違った年齢は出さない） */
+export function ageOn(value: string, now: Date = new Date()): number | null {
+  const b = parse(value)
+  if (!b) return null
+  const t = todayInJapan(now)
+  const age = t.y - b.y - (t.m * 100 + t.d < b.m * 100 + b.d ? 1 : 0)
+  return age >= 0 ? age : null
+}

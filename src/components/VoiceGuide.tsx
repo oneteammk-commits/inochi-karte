@@ -1110,7 +1110,10 @@ export function VoiceGuide({
         }, null)
       if (hit) {
         setNativeValue(sel, hit.value)
-        afterFill(t('voice.selected', { text: say(hit.text) }), sel)
+        const done = () => afterFill(t('voice.selected', { text: say(hit.text) }), sel)
+        // 選ぶと下の欄が入れ替わる欄（お住まい）は、入れ替わってから次を案内する
+        if (sel.hasAttribute('data-voice-rerender')) window.setTimeout(done, 250)
+        else done()
       } else {
         speak(t('voice.notInOptions', { text }))
       }

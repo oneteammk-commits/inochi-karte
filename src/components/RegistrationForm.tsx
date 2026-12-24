@@ -15,6 +15,8 @@ ALLERGY_TAGS,  CHRONIC_TAGS,
   FACILITY_TYPES,
   PREFECTURES,
 } from '../data/registrationConstants'
+import { validateAbroad } from '../lib/stay'
+import { ResidenceField, AbroadFields } from './ResidenceFields'
 import { persistRegistration } from '../lib/persistRegistration'
 import { persistPetRegistrations } from '../lib/persistPetRegistrations'
 import { addMyCard } from '../lib/storage'
@@ -49,6 +51,11 @@ const initialForm: RegistrationFormState = {
   emergencyContactName: '',
   emergencyContactFurigana: '',
   emergencyContactPhone: '',
+  residenceType: '',
+  residenceCountry: '',
+  nationality: '',
+  stayName: '',
+  stayUntil: '',
   postalCode: '',
   prefecture: '',
   city: '',
@@ -119,6 +126,8 @@ function validateRegistrationStep(key: StepKey, data: RegistrationFormState, t: 
       return null
     }
     case 'region': {
+      if (!data.residenceType) return { field: 'residenceType', message: t('register.errorResidence') }
+      if (data.residenceType === 'abroad') return validateAbroad(data, t)
       if (data.postalCode.replace(/\D/g, '').length !== 7) {
         return { field: 'postalCode', message: t('register.errorPostalCode') }
       }
@@ -968,6 +977,10 @@ export function StepRegion({
       </h2>
       <StepErrorTop message={error} />
       <div className="space-y-5">
+        <ResidenceField form={form} onChange={onChange} t={t} />
+        {form.residenceType === 'abroad' && <AbroadFields form={form} onChange={onChange} t={t} />}
+        {form.residenceType === 'japan' && (
+        <>
         <RequiredField name="postalCode">
           <label className="block">
             <span className="mb-1.5 block text-sm font-medium text-stone-700">
@@ -1092,6 +1105,8 @@ export function StepRegion({
               placeholder={t('register.placeholderOtherFacility')}
             />
           </label>
+        )}
+        </>
         )}
       </div>
     </section>

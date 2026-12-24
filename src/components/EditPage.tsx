@@ -10,6 +10,8 @@ import { parseEmergencyRelationshipFromDb } from '../lib/emergencyRelationship'
 import { createEmptyPetRow, type PetRow } from '../types/pet'
 import type { RegistrationFormState, MedicationRow } from '../types/registration'
 import { ImeAwareInput } from './ImeAwareField'
+import { RequiredContext } from './RequiredField'
+import { validateAbroad } from '../lib/stay'
 import {
   StepBasic,
   StepRegion,
@@ -55,6 +57,12 @@ function dataToForm(data: any): RegistrationFormState {
     emergencyContactName: data.emergency_contact_name || '',
     emergencyContactFurigana: data.emergency_contact_furigana || '',
     emergencyContactPhone: data.emergency_contact_phone || '',
+    // 前からの登録には、この項目が無い（すべて「日本に住んでいる」として扱う）
+    residenceType: data.residence_type === 'abroad' ? 'abroad' : 'japan',
+    residenceCountry: data.residence_country || '',
+    nationality: data.nationality || '',
+    stayName: data.stay_name || '',
+    stayUntil: data.stay_until || '',
     prefecture: data.prefecture || '',
     city: data.city || '',
     addressDetail: data.address_detail || '',
@@ -104,6 +112,15 @@ export function EditPage({ id }: { id: string }) {
     window.scrollTo({ top: 0 })
   }, [editStep])
   const [stepError, setStepError] = useState<string | null>(null)
+  // 足りない欄の名前（欄のそばに知らせを出す）と、そこまで画面を動かすための数
+  const [errorField, setErrorField] = useState<string | null>(null)
+  const [errorCount, setErrorCount] = useState(0)
+  const [savedStayUntil, setSavedStayUntil] = useState('')
+  useEffect(() => {
+    if (errorCount === 0) return
+    const box = stepBoxRef.current?.querySelector('[data-field-error]')?.closest('[data-field]')
+    box?.scrollIntoView({ block: 'center' })
+  }, [errorCount])
   const [isSaving, setIsSaving] = useState(false)
   // お薬写真のアップロード中件数(0より大きい間は「次へ」「保存」を止める)
   const [photoUploading, setPhotoUploading] = useState(0)
@@ -136,6 +153,7 @@ export function EditPage({ id }: { id: string }) {
       const pets = bundle.pets.map((row) => petRegistrationToFormRow(row))
       setHasPassword(bundle.hasPassword)
       setName(data.name)
+      setSavedStayUntil(data.stay_until || '')
       setForm({
         ...dataToForm(data),
         registerPetsEnabled: pets.length > 0,
@@ -196,6 +214,11 @@ export function EditPage({ id }: { id: string }) {
   }
 
   const updateForm = (patch: Partial<RegistrationFormState>) => {
+    // 知らせが出ている欄を直したら、知らせを消す
+    if (errorField && form && validateAbroad({ ...form, ...patch }, t, savedStayUntil)?.field !== errorField) {
+      setErrorField(null)
+      setStepError(null)
+    }
     setForm((prev) => (prev ? { ...prev, ...patch } : prev))
   }
 
@@ -336,11 +359,19 @@ export function EditPage({ id }: { id: string }) {
       setStepError(t('register.photoUploadWait'))
       return
     }
-    setStepError(null)
+    // 「海外に住んでいる」の欄だけは、宿泊先の名前と日付がそろっているかを確かめる
+    const err = editStep === 1 && form ? validateAbroad(form, t, savedStayUntil) : null
+    setErrorField(err?.field ?? null)
+    setStepError(err?.message ?? null)
+    if (err) {
+      setErrorCount((n) => n + 1)
+      return
+    }
     setEditStep((s) => Math.min(s + 1, STEP_LABELS_EDIT.length - 1))
   }
 
   const goBack = () => {
+    setErrorField(null)
     setStepError(null)
     setEditStep((s) => Math.max(s - 1, 0))
   }
@@ -439,7 +470,9 @@ export function EditPage({ id }: { id: string }) {
             {editStep === 0 && (
 <StepBasic form={form} onChange={updateForm} error={stepError} t={t} />            )}
             {editStep === 1 && (
-<StepRegion form={form} onChange={updateForm} error={stepError} t={t} />            )}
+<RequiredContext.Provider value={{ show: false, field: errorField, message: stepError }}>
+                <StepRegion form={form} onChange={updateForm} error={stepError} t={t} />
+              </RequiredContext.Provider>            )}
             {editStep === 2 && (
 <StepMedicalTags form={form} onChange={updateForm} error={stepError} t={t} />            )}
             {editStep === 3 && (
@@ -468,7 +501,7 @@ export function EditPage({ id }: { id: string }) {
             )}
           </div>
 
-          {stepError && (
+          {stepError && !errorField && (
             <div className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700 border border-red-200">{stepError}</div>
           )}
 

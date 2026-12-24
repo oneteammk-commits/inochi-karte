@@ -6,36 +6,10 @@ import { QRCodeSVG, QRCodeCanvas } from 'qrcode.react'
 import { downloadOmamoriCard, downloadQrOnly, downloadWatchQr } from '../lib/omamoriCard'
 import { downloadTagPdf } from '../lib/tagPdf'
 import { BirthDateText } from './BirthDateText'
+import { MedPhoto } from './MedPhoto'
 import { PetViewSection } from './PetViewSection'
 import type { PetRegistrationRow } from '../types/petRegistration'
 import { downloadCardCsv } from '../lib/cardCsv'
-
-/** お薬写真1枚。読み込みに失敗したときは、壊れた画像アイコンではなく
- *  「読み込めませんでした」の案内(タップで元URLを開く)を出す。 */
-function MedPhoto({ src, alt, errorText }: { src: string; alt: string; errorText: string }) {
-  const [failed, setFailed] = useState(false)
-  if (failed) {
-    return (
-      <a
-        href={src}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex min-h-24 items-center justify-center rounded-xl border-2 border-dashed border-purple-200 bg-purple-50 p-2 text-center text-xs text-stone-600 no-underline"
-      >
-        {errorText}
-      </a>
-    )
-  }
-  return (
-    <img
-      src={src}
-      alt={alt}
-      loading="lazy"
-      onError={() => setFailed(true)}
-      className="w-full rounded-xl border-2 border-purple-200"
-    />
-  )
-}
 
 export function ViewPage({ id }: { id: string }) {
   const { t, i18n } = useTranslation()
@@ -164,7 +138,7 @@ export function ViewPage({ id }: { id: string }) {
           <p className="text-3xl font-bold text-black">{data.name}</p>
           {data.furigana && <p className="text-base text-stone-700 mt-1">{data.furigana}</p>}
           {data.birth_date && (
-            <p className="text-base text-black mt-2">{t('view.birthDate')}: <BirthDateText value={data.birth_date} /></p>
+            <p className="text-base text-black mt-2">{t('view.birthDate')}: <BirthDateText value={data.birth_date} showAge /></p>
           )}
         </div>
 
@@ -216,7 +190,7 @@ export function ViewPage({ id }: { id: string }) {
 {m.photo_urls && m.photo_urls.length > 0 ? (
                   <div className="mt-2 grid grid-cols-2 gap-2">
                     {m.photo_urls.map((src: string, idx: number) => (
-                      <MedPhoto key={idx} src={src} alt={m.name} errorText={t('view.photoLoadError')} />
+                      <MedPhoto key={idx} src={src} alt={m.name} errorText={t('view.photoLoadError')} openText={t('view.photoOpen')} closeText={t('view.photoClose')} />
                     ))}
                   </div>
                 ) : (
@@ -285,6 +259,11 @@ export function ViewPage({ id }: { id: string }) {
               緊急時には<br />二次元コードを読み込んで<br />健康情報をみてください
             </p>
           </div>
+          {/* 読み取り方。救急隊員の方が読む文なので、全言語で日本語のまま出す */}
+          <p lang="ja" data-read-how className="mb-2 text-sm font-bold text-black text-center">
+            <span className="inline-block">スマホやタブレットのカメラで読み取ると、</span>
+            <span className="inline-block">健康情報が表示されます</span>
+          </p>
           <p className="text-sm text-stone-600 text-center">{t('view.qrCardInstruction')}</p>
           <button onClick={handleSaveOmamori} disabled={savingCard} style={{ color: '#ffffff' }} className="mt-3 block w-full bg-[#1B3A5C] hover:opacity-90 disabled:opacity-60 text-white text-center py-4 rounded-2xl text-base font-bold shadow">🐶 {t('view.omamoriSave', 'お守りカードを保存')}</button>
           <button data-tag-pdf onClick={handleSaveTag} disabled={savingTag} style={{ color: '#ffffff' }} className="mt-2 block w-full bg-[#374A66] hover:opacity-90 disabled:opacity-60 text-white text-center py-3 px-2 rounded-2xl text-sm font-bold shadow">🏷️ {t('view.tagSave')}</button>

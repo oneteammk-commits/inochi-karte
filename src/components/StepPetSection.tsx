@@ -1,12 +1,15 @@
-import { memo, useState } from 'react'
+import { memo, useContext, useState } from 'react'
 import type { PetRow } from '../types/pet'
 import type { RegistrationFormState } from '../types/registration'
+import { RequiredContext, RequiredField, RequiredMark } from './RequiredField'
 import { ImeAwareInput, ImeAwareTextarea } from './ImeAwareField'
 import { getLocalPreview, uploadMedicationPhoto } from '../lib/uploadMedicationPhoto'
 import { ImportantBadge, WhyGroup, WhyHint } from './WhyHint'
 import { FoldSection, useCompare } from './CompareModes'
 
 type PetFormBlockProps = {
+  /** 「わたしとペット」の1匹目。名前が必須なので印を付ける */
+  nameRequired?: boolean
   pet: PetRow
   index: number
   canRemove: boolean
@@ -42,6 +45,7 @@ const PetFormBlock = memo(function PetFormBlock({
   onAddPetPhoto,
   onRemovePetPhoto,
   t,
+  nameRequired = false,
 }: PetFormBlockProps) {
   const why = (key: string) => (
     <WhyHint text={t(`register.${key}`)} label={t('register.whyLabel')} buttonText={t('register.whyButton')} />
@@ -76,17 +80,21 @@ const PetFormBlock = memo(function PetFormBlock({
         )}
       </div>
       <div className="space-y-4">
-        <label className="block">
-          <span className={LABEL}>
-            {t('register.labelPetName')}
-          </span>
-          <ImeAwareInput
-            value={pet.petName}
-            onValueChange={(v) => onUpdatePet(pet.id, { petName: v })}
-            className="ud-field w-full rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-sm text-stone-900 outline-none ring-brand/30 focus:border-brand focus:ring-2"
-            placeholder={t('register.placeholderPetName')}
-          />
-        </label>
+        <RequiredField name={nameRequired ? 'petName' : `petName-${pet.id}`}>
+          <label className="block">
+            <span className={LABEL}>
+              {t('register.labelPetName')}{nameRequired && <RequiredMark />}
+            </span>
+            <ImeAwareInput
+              aria-label={t('register.labelPetName')}
+              aria-required={nameRequired || undefined}
+              value={pet.petName}
+              onValueChange={(v) => onUpdatePet(pet.id, { petName: v })}
+              className="ud-field w-full rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-sm text-stone-900 outline-none ring-brand/30 focus:border-brand focus:ring-2"
+              placeholder={t('register.placeholderPetName')}
+            />
+          </label>
+        </RequiredField>
         {/* ペットの写真(迷子時の特定用) */}
         <div className="mb-4">
           <span className={LABEL}>{t('register.petPhotoLabel')}</span>
@@ -649,6 +657,7 @@ export function StepPetSection({
   const [pendingDelete, setPendingDelete] = useState<PetRow | null>(null)
   // 重要ラベル・文字と色・画面の長さの形（登録画面と編集画面の両方で同じ見た目にする）
   const compare = useCompare()
+  const { field: errorField } = useContext(RequiredContext)
 
   const handleToggle = (enabled: boolean) => {
     if (enabled && form.pets.length === 0) {
@@ -676,7 +685,8 @@ export function StepPetSection({
         </p>
       </div>
 
-      {error && (
+      {/* 名前の入れ忘れは、1匹目の名前の欄のそばに出す */}
+      {error && !(errorField === 'petName' && form.pets.length > 0) && (
         <p role="alert" className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-100">
           {error}
         </p>
@@ -713,6 +723,7 @@ export function StepPetSection({
               key={pet.id}
               pet={pet}
               index={index}
+              nameRequired={petMode && index === 0}
               canRemove={form.pets.length > 0}
               onRemovePet={(id) => {
                 const target = form.pets.find((x) => x.id === id)

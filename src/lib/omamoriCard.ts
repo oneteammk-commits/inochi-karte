@@ -167,7 +167,7 @@ export async function downloadOmamoriCard(qrCanvas: HTMLCanvasElement): Promise<
   ctx.textAlign = 'center'
   ctx.textBaseline = 'top'
   ctx.font = `bold 26px ${JP_FONT}`
-  ctx.fillText('― 点線で切りとってお使いください(1枚はお財布に・1枚は予備に) ―', LW / 2, 6)
+  ctx.fillText('― 点線で切りとってお使いください(1枚は予備に) ―', LW / 2, 6)
 
   await new Promise<void>((resolve) => {
     canvas.toBlob((blob) => {

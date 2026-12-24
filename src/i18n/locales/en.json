@@ -410,7 +410,7 @@
     "labelStayName": "Name of accommodation",
     "placeholderStayName": "e.g. ABC Hotel",
     "labelStayUntil": "Planned departure date",
-    "hintStay": "To register your accommodation, please enter both its name and your planned departure date. If your plans are still undecided, you can leave both fields blank.",
+    "hintStay": "To register your accommodation, please enter both its name and your planned departure date.\nIf your plans are still undecided, you can leave both fields blank.",
     "errorResidence": "Please select where you live.",
     "errorResidenceCountry": "Please select the country or region where you live.",
     "errorStayName": "Please also enter the name of your accommodation.",

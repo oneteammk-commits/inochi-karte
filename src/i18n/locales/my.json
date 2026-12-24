@@ -34,6 +34,10 @@
   "view": {
     "qrCardTitle": "2D ကုဒ် (QR)",
     "qrCardInstruction": "အရေးပေါ်အခြေအနေတွင် ဤ 2D ကုဒ် (QR)ကို ကယ်ဆယ်ရေးသမားများထံ ပြသပါ",
+    "tagSave": "စတစ်ကာနှင့် တံဆိပ်ပြားအတွက် သိမ်းရန်",
+    "omamoriSave": "အိုမာမိုရိကတ် သိမ်းရန်",
+    "qrOnlySave": "2D ကုဒ် (QR) သာ သိမ်းရန်",
+    "watchQrSave": "Apple Watch အတွက် သိမ်းရန်",
     "headerTitle": "အရေးပေါ်အချက်အလက်ကတ်",
     "headerSubtitle": "အသက်ဆေးမှတ်တမ်း",
     "loading": "ဖွင့်နေသည်...",

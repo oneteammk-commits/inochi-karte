@@ -34,6 +34,10 @@
   "view": {
     "qrCardTitle": "Kode 2D (QR)",
     "qrCardInstruction": "Tunjukkan kode 2D (QR) ini kepada petugas saat keadaan darurat",
+    "tagSave": "Simpan untuk stiker dan label gantung",
+    "omamoriSave": "Simpan kartu Omamori",
+    "qrOnlySave": "Simpan kode 2D (QR) saja",
+    "watchQrSave": "Simpan untuk Apple Watch",
     "headerTitle": "Kartu Informasi Darurat",
     "headerSubtitle": "Kartu Informasi Medis",
     "loading": "Memuat...",

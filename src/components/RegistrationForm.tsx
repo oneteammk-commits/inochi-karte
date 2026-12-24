@@ -1300,14 +1300,14 @@ function StepEditPassword({
       <p className="mb-8 text-base leading-relaxed text-black">
         {t('register.doneMessage')}
       </p>
-      <div className="mx-auto mb-6 flex justify-center rounded-2xl border border-stone-200 bg-white p-6 shadow-inner">
+      <div className="mx-auto mb-6 flex justify-center rounded-2xl border border-stone-200 bg-[#FDF7EC] p-6 shadow-inner">
         <QRCodeSVG
           value={qrValue}
           size={200}
           level="M"
           includeMargin
-          fgColor="#C0392B"
-          bgColor="#ffffff"
+          fgColor="#374A66"
+          bgColor="#FDF7EC"
         />
       </div>
       <p className="mb-1 text-sm font-medium tracking-wide text-stone-600">

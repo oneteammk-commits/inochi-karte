@@ -4,6 +4,8 @@ import { formatDisplayAddress } from '../lib/formatAddress'
 import { fetchCard } from '../lib/cardApi'
 import { QRCodeSVG, QRCodeCanvas } from 'qrcode.react'
 import { downloadOmamoriCard, downloadQrOnly, downloadWatchQr } from '../lib/omamoriCard'
+import { downloadTagPdf } from '../lib/tagPdf'
+import { BirthDateText } from './BirthDateText'
 import { PetViewSection } from './PetViewSection'
 import type { PetRegistrationRow } from '../types/petRegistration'
 import { downloadCardCsv } from '../lib/cardCsv'
@@ -73,6 +75,17 @@ export function ViewPage({ id }: { id: string }) {
 
   const [savingQr, setSavingQr] = useState(false)
   const [savingWatch, setSavingWatch] = useState(false)
+  const [savingTag, setSavingTag] = useState(false)
+  const handleSaveTag = async () => {
+    const src = document.getElementById('omamori-qr-src') as HTMLCanvasElement | null
+    if (!src) return
+    setSavingTag(true)
+    try {
+      await downloadTagPdf(src)
+    } finally {
+      setSavingTag(false)
+    }
+  }
   const handleSaveWatchQr = async () => {
     const src = document.getElementById('omamori-qr-src') as HTMLCanvasElement | null
     if (!src) return
@@ -151,7 +164,7 @@ export function ViewPage({ id }: { id: string }) {
           <p className="text-3xl font-bold text-black">{data.name}</p>
           {data.furigana && <p className="text-base text-stone-700 mt-1">{data.furigana}</p>}
           {data.birth_date && (
-            <p className="text-base text-black mt-2">{t('view.birthDate')}: <span className="font-bold">{data.birth_date}</span></p>
+            <p className="text-base text-black mt-2">{t('view.birthDate')}: <BirthDateText value={data.birth_date} /></p>
           )}
         </div>
 
@@ -255,18 +268,26 @@ export function ViewPage({ id }: { id: string }) {
 
 <div className="bg-white border-2 border-red-700 shadow-md p-5 mb-3 rounded-2xl">
           <h2 className="text-lg font-bold text-red-700 text-center pb-2 mb-3">📱 {t('view.qrCardTitle')}</h2>
-          <div className="flex justify-center bg-stone-50 rounded-2xl p-4 mb-3">
-            <QRCodeSVG
-              value={`${window.location.origin}/card/${id}`}
-              size={200}
-              level="M"
-              includeMargin
-              fgColor="#C0392B"
-              bgColor="#ffffff"
-            />
+          {/* sitteの目印：ロゴマーク → 二次元コード → 言葉。どこでも同じ形にするため、言葉は全言語で日本語のまま出す */}
+          <div data-sitte-mark className="mx-auto mb-3 w-full max-w-[272px] rounded-2xl border-2 border-[#374A66] bg-white px-3 pb-4 pt-3 text-center">
+            <img src="/sitte-mark.png" alt="sitte" width={84} height={84} className="mx-auto h-[84px] w-[84px]" />
+            <div className="mx-auto mt-1 w-fit rounded-xl bg-[#FDF7EC] p-1">
+              <QRCodeSVG
+                value={`${window.location.origin}/card/${id}`}
+                size={208}
+                level="M"
+                includeMargin
+                fgColor="#374A66"
+                bgColor="#FDF7EC"
+              />
+            </div>
+            <p lang="ja" className="mt-2 text-base font-bold leading-snug text-[#374A66]">
+              緊急時には<br />二次元コードを読み込んで<br />健康情報をみてください
+            </p>
           </div>
           <p className="text-sm text-stone-600 text-center">{t('view.qrCardInstruction')}</p>
           <button onClick={handleSaveOmamori} disabled={savingCard} style={{ color: '#ffffff' }} className="mt-3 block w-full bg-[#1B3A5C] hover:opacity-90 disabled:opacity-60 text-white text-center py-4 rounded-2xl text-base font-bold shadow">🐶 {t('view.omamoriSave', 'お守りカードを保存')}</button>
+          <button data-tag-pdf onClick={handleSaveTag} disabled={savingTag} style={{ color: '#ffffff' }} className="mt-2 block w-full bg-[#374A66] hover:opacity-90 disabled:opacity-60 text-white text-center py-3 px-2 rounded-2xl text-sm font-bold shadow">🏷️ {t('view.tagSave')}</button>
           <button onClick={handleSaveQrOnly} disabled={savingQr} style={{ color: '#ffffff' }} className="mt-2 block w-full bg-[#0F766E] hover:opacity-90 disabled:opacity-60 text-white text-center py-3 rounded-2xl text-sm font-bold shadow">{t('view.qrOnlySave', '二次元コードだけを保存')}</button>
           <button onClick={handleSaveWatchQr} disabled={savingWatch} style={{ color: '#ffffff' }} className="mt-2 block w-full bg-[#D97706] hover:opacity-90 disabled:opacity-60 text-white text-center py-2.5 rounded-2xl text-sm font-bold shadow">⌚ {t('view.watchQrSave', 'Apple Watch用に保存')}</button>
         </div>

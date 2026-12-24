@@ -34,6 +34,10 @@
   "view": {
     "qrCardTitle": "二次元コード",
     "qrCardInstruction": "緊急時にこの二次元コードを救助者に提示してください",
+    "tagSave": "シール・下げ札用を保存",
+    "omamoriSave": "お守りカードを保存",
+    "qrOnlySave": "二次元コードだけを保存",
+    "watchQrSave": "Apple Watch用に保存",
     "headerTitle": "救急情報カード",
     "headerSubtitle": "命のカルテ",
     "loading": "読み込み中...",

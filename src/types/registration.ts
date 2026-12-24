@@ -18,6 +18,16 @@ export type RegistrationFormState = {
   emergencyContactName: string
   emergencyContactFurigana: string
   emergencyContactPhone: string
+  /** 'japan' = 日本に住んでいる / 'abroad' = 海外に住んでいる / '' = まだ選んでいない */
+  residenceType: '' | 'japan' | 'abroad'
+  /** 住んでいる国・地域（2文字のコード）。海外に住んでいる人だけ */
+  residenceCountry: string
+  /** 国籍（2文字のコード）。海外に住んでいる人だけ・任意 */
+  nationality: string
+  /** 宿泊先の名前。海外に住んでいる人だけ・任意（入れるときは出発予定日も） */
+  stayName: string
+  /** 出発予定日（2026-12-24 の形） */
+  stayUntil: string
   postalCode: string
   prefecture: string
   city: string

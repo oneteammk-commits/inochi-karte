@@ -45,7 +45,7 @@ export function toWareki(value: string): { wareki: string; seireki: string } | n
 }
 
 /** 今日の日付（日本の日付）。カルテを読んだスマホの時刻設定が海外でも、日本の日付で数える */
-function todayInJapan(now: Date): { y: number; m: number; d: number } {
+export function todayInJapan(now: Date): { y: number; m: number; d: number } {
   const j = new Date(now.getTime() + 9 * 60 * 60 * 1000)
   return { y: j.getUTCFullYear(), m: j.getUTCMonth() + 1, d: j.getUTCDate() }
 }

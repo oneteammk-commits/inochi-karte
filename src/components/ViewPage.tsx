@@ -7,7 +7,9 @@ import { downloadOmamoriCard, downloadQrOnly, downloadWatchQr } from '../lib/oma
 import { downloadTagPdf } from '../lib/tagPdf'
 import { BirthDateText } from './BirthDateText'
 import { MedPhoto } from './MedPhoto'
-import { PetViewSection } from './PetViewSection'
+import { PetViewSection, formatPetDate } from './PetViewSection'
+import { countryNameJa } from '../data/countries'
+import { isStayVisible } from '../lib/stay'
 import type { PetRegistrationRow } from '../types/petRegistration'
 import { downloadCardCsv } from '../lib/cardCsv'
 
@@ -213,6 +215,31 @@ export function ViewPage({ id }: { id: string }) {
           <div className="bg-yellow-50 border-l-4 border-yellow-500 shadow-sm p-5 mb-3 rounded-r-2xl">
             <h2 className="text-lg font-bold text-yellow-700 border-b-2 border-yellow-200 pb-2 mb-3">📝 {t('view.dailyNotes')}</h2>
             <p className="text-base text-black whitespace-pre-wrap">{data.daily_notes}</p>
+          </div>
+        )}
+
+        {/* 海外に住んでいる人。国の名前は、救急隊員の方が読めるように全言語で日本語のまま出す */}
+        {data.residence_type === 'abroad' && (
+          <div data-abroad className="bg-stone-50 border-l-4 border-stone-500 shadow-sm p-5 mb-3 rounded-r-2xl">
+            <h2 className="text-lg font-bold text-stone-700 border-b-2 border-stone-200 pb-2 mb-3">🏠 {t('view.residenceTitle')}</h2>
+            <p className="text-base text-black">
+              {t('register.labelResidenceCountry')}: <span lang="ja" className="font-bold">{countryNameJa(data.residence_country)}</span>
+            </p>
+            {data.nationality && (
+              <p className="text-base text-black mt-1">
+                {t('register.labelNationality')}: <span lang="ja" className="font-bold">{countryNameJa(data.nationality)}</span>
+              </p>
+            )}
+            {isStayVisible(data.stay_name, data.stay_until) && (
+              <div data-stay className="mt-3 border-t border-stone-200 pt-3">
+                <p className="text-base text-black">
+                  {t('register.labelStayName')}: <span className="font-bold">{data.stay_name}</span>
+                </p>
+                <p className="text-base text-black mt-1">
+                  {t('register.labelStayUntil')}: <span className="font-bold">{formatPetDate(data.stay_until, uiLang)}</span>
+                </p>
+              </div>
+            )}
           </div>
         )}
 

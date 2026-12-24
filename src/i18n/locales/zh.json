@@ -34,6 +34,10 @@
   "view": {
     "qrCardTitle": "二维码",
     "qrCardInstruction": "紧急时请向救助者出示此二维码",
+    "tagSave": "保存贴纸和吊牌用图",
+    "omamoriSave": "保存护身卡",
+    "qrOnlySave": "仅保存二维码",
+    "watchQrSave": "保存供 Apple Watch 使用",
     "headerTitle": "急救信息卡",
     "headerSubtitle": "生命医疗卡",
     "loading": "加载中...",

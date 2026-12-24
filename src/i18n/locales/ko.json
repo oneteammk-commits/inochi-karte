@@ -34,6 +34,10 @@
   "view": {
     "qrCardTitle": "2차원 코드(QR)",
     "qrCardInstruction": "응급 상황 시 구조자에게 이 2차원 코드(QR)를 보여주세요",
+    "tagSave": "스티커·태그용 저장",
+    "omamoriSave": "오마모리 카드 저장",
+    "qrOnlySave": "2차원 코드(QR)만 저장",
+    "watchQrSave": "Apple Watch용으로 저장",
     "headerTitle": "응급 정보 카드",
     "headerSubtitle": "생명의 카르테",
     "loading": "로딩 중...",

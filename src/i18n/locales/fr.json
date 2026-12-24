@@ -34,6 +34,10 @@
   "view": {
     "qrCardTitle": "Code 2D (QR)",
     "qrCardInstruction": "En cas d'urgence, présentez ce code 2D (QR) aux secouristes",
+    "tagSave": "Enregistrer pour autocollants et étiquettes",
+    "omamoriSave": "Enregistrer la carte Omamori",
+    "qrOnlySave": "Enregistrer uniquement le code 2D (QR)",
+    "watchQrSave": "Enregistrer pour Apple Watch",
     "headerTitle": "Carte d'informations d'urgence",
     "headerSubtitle": "Carte de Vie",
     "loading": "Chargement...",

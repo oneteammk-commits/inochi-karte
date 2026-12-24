@@ -1,4 +1,6 @@
 import type { PetRegistrationRow } from '../types/petRegistration'
+import { countryNameJa } from '../data/countries'
+import { isStayVisible } from './stay'
 
 /**
  * カルテの中身を「文字のデータ（CSV）」にして保存する。
@@ -49,6 +51,15 @@ export function buildCardCsv(registration: any, pets: PetRegistrationRow[]): str
   add(rows, me, '緊急連絡先・続柄', registration.emergency_contact_relationship)
   add(rows, me, '緊急連絡先・お名前', registration.emergency_contact_name)
   add(rows, me, '緊急連絡先・電話', registration.emergency_contact_phone)
+  if (registration.residence_type === 'abroad') {
+    add(rows, me, '住んでいる国・地域', countryNameJa(registration.residence_country))
+    add(rows, me, '国籍', countryNameJa(registration.nationality))
+    // カルテ画面と同じく、出発予定日を過ぎた宿泊先は出さない
+    if (isStayVisible(registration.stay_name, registration.stay_until)) {
+      add(rows, me, '宿泊先の名前', registration.stay_name)
+      add(rows, me, '出発予定日', registration.stay_until)
+    }
+  }
   add(rows, me, '郵便番号', registration.postal_code)
   add(rows, me, '都道府県', registration.prefecture)
   add(rows, me, '市区町村', registration.city)

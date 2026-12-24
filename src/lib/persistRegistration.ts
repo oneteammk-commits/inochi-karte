@@ -13,6 +13,9 @@ export function buildRegistrationPayload(
     medications.push(JSON.stringify({ name: m.name.trim(), photo_urls: m.photoPreviews }))
   }
 
+  // 選んだほうの欄だけを保存する（途中で選び直したときに、前に入れた住所などを残さない）
+  const abroad = form.residenceType === 'abroad'
+
   return {
     name: form.fullName.trim(),
     furigana: form.furigana.trim() || null,
@@ -24,12 +27,17 @@ export function buildRegistrationPayload(
     emergency_contact_name: form.emergencyContactName.trim(),
     emergency_contact_furigana: form.emergencyContactFurigana.trim() || null,
     emergency_contact_phone: form.emergencyContactPhone.trim(),
-    postal_code: form.postalCode.replace(/\D/g, ''),
-    prefecture: form.prefecture,
-    city: form.city.trim(),
-    address_detail: form.addressDetail.trim() || null,
-    facility_name: form.facilityName.trim() || null,
-    facility_type: form.facilityType,
+    postal_code: abroad ? '' : form.postalCode.replace(/\D/g, ''),
+    prefecture: abroad ? '' : form.prefecture,
+    city: abroad ? '' : form.city.trim(),
+    address_detail: abroad ? null : form.addressDetail.trim() || null,
+    facility_name: abroad ? null : form.facilityName.trim() || null,
+    facility_type: abroad ? '' : form.facilityType,
+    residence_type: form.residenceType || null,
+    residence_country: abroad ? form.residenceCountry || null : null,
+    nationality: abroad ? form.nationality || null : null,
+    stay_name: abroad ? form.stayName.trim() || null : null,
+    stay_until: abroad ? form.stayUntil || null : null,
     allergies: form.allergyTags,
     allergy_other: form.allergyOther.trim() || null,
     diseases: form.chronicTags,

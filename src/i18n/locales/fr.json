@@ -194,7 +194,7 @@
     "labelStayName": "Nom de l’hébergement",
     "placeholderStayName": "Ex. : Hôtel ABC",
     "labelStayUntil": "Date de départ prévue",
-    "hintStay": "Si votre séjour n’est pas encore organisé, vous pouvez laisser les deux champs vides.",
+    "hintStay": "Pour enregistrer votre hébergement, veuillez indiquer à la fois son nom et la date de départ prévue. Si votre séjour n’est pas encore organisé, vous pouvez laisser les deux champs vides.",
     "errorResidence": "Veuillez sélectionner votre lieu de résidence.",
     "errorResidenceCountry": "Veuillez sélectionner votre pays ou région de résidence.",
     "errorStayName": "Veuillez aussi indiquer le nom de l’hébergement.",

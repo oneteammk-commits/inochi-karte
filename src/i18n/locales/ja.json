@@ -194,7 +194,7 @@
     "labelStayName": "宿泊先の名前",
     "placeholderStayName": "例：〇〇ホテル",
     "labelStayUntil": "出発予定日",
-    "hintStay": "予定が決まっていない場合は、両方とも空欄で登録できます",
+    "hintStay": "宿泊先を登録する場合は、名前と出発予定日の両方を入力してください。予定が決まっていない場合は、両方とも空欄で登録できます",
     "errorResidence": "お住まいを選んでください。",
     "errorResidenceCountry": "住んでいる国・地域を選んでください。",
     "errorStayName": "宿泊先の名前も入力してください。",

@@ -41,20 +41,27 @@ export function ResidenceField({ form, onChange, t }: Props) {
   )
 }
 
-/** 「海外に住んでいる」を選んだ人の欄。必須は住んでいる国・地域だけ */
+/**
+ * 「海外に住んでいる」を選んだ人の欄。必須は住んでいる国・地域だけ。
+ * 宿泊先の名前と出発予定日は、両方とも空欄なら任意。片方を入れたら、もう片方も必須になる
+ * （validateAbroad と同じ決まり。出発予定日の翌日からカルテに宿泊先を出さないため、日付が要る）
+ */
 export function AbroadFields({ form, onChange, t }: Props) {
   const { i18n } = useTranslation()
   const lang = (i18n.language || 'ja').split('-')[0]
   const residences = useMemo(() => countryOptions(RESIDENCE_CODES, lang), [lang])
   const nationalities = useMemo(() => countryOptions(NATIONALITY_CODES, lang), [lang])
   const optional = <span className="ml-1.5 font-normal text-stone-500">{t('register.optional')}</span>
+  const stay = !!form.stayName.trim() || !!form.stayUntil
+  const stayMark = stay ? <RequiredMark always /> : optional
+  const stayLabel = (label: string) => (stay ? label : `${label}${t('register.optional')}`)
   return (
     <>
       <RequiredField name="residenceCountry">
         <label className="block">
           <span className={LABEL}>
             {t('register.labelResidenceCountry')}
-            <RequiredMark />
+            <RequiredMark always />
           </span>
           <select
             aria-label={t('register.labelResidenceCountry')}
@@ -95,11 +102,12 @@ export function AbroadFields({ form, onChange, t }: Props) {
         <label className="block">
           <span className={LABEL}>
             {t('register.labelStayName')}
-            {optional}
+            {stayMark}
           </span>
           <ImeAwareInput
             type="text"
-            aria-label={`${t('register.labelStayName')}${t('register.optional')}`}
+            aria-label={stayLabel(t('register.labelStayName'))}
+            aria-required={stay}
             aria-describedby="hint-stay"
             value={form.stayName}
             onValueChange={(v) => onChange({ stayName: v })}
@@ -112,11 +120,12 @@ export function AbroadFields({ form, onChange, t }: Props) {
         <label className="block">
           <span className={LABEL}>
             {t('register.labelStayUntil')}
-            {optional}
+            {stayMark}
           </span>
           <input
             type="date"
-            aria-label={`${t('register.labelStayUntil')}${t('register.optional')}`}
+            aria-label={stayLabel(t('register.labelStayUntil'))}
+            aria-required={stay}
             aria-describedby="hint-stay"
             value={form.stayUntil}
             onChange={(e) => onChange({ stayUntil: e.target.value })}

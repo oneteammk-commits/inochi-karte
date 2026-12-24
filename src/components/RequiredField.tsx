@@ -12,11 +12,14 @@ export const RequiredContext = createContext<{ show: boolean; field: string | nu
   message: null,
 })
 
-/** 「必須」の印。「わたしとペット」の飼い主のページと同じ形。印を出さない画面では fallback を出す */
-export function RequiredMark({ fallback = null }: { fallback?: ReactNode }) {
+/**
+ * 「必須」の印。「わたしとペット」の飼い主のページと同じ形。印を出さない画面では fallback を出す
+ * always: 編集画面でも空欄では進めない欄（海外に住む人の欄）。どの画面でも印を出す
+ */
+export function RequiredMark({ fallback = null, always = false }: { fallback?: ReactNode; always?: boolean }) {
   const { t } = useTranslation()
   const { show } = useContext(RequiredContext)
-  if (!show) return <>{fallback}</>
+  if (!show && !always) return <>{fallback}</>
   return (
     <span
       data-required

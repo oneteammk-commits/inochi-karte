@@ -82,6 +82,8 @@
     "emAmdas": "多言語の医療相談 0120-339-266・平日10:00〜16:00",
     "emFind": "病院をさがす",
     "emFinds": "具合が悪くなったときに役立つガイド（JNTOサイト）",
+    "photoOpen": "写真を大きく見る",
+    "photoClose": "閉じる",
     "photoLoadError": "写真を読み込めませんでした。タップすると開きます。",
     "labelPetFeatures": "特徴",
     "labelStatus": "状態",

@@ -82,6 +82,8 @@
     "emAmdas": "多语言医疗咨询 0120-339-266・工作日10:00〜16:00",
     "emFind": "查找医院",
     "emFinds": "身体不适之时 应急指南（JNTO网站）",
+    "photoOpen": "放大查看照片",
+    "photoClose": "关闭",
     "photoLoadError": "无法加载照片。点击可打开。",
     "labelPetFeatures": "特征",
     "labelStatus": "状态",

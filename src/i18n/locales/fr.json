@@ -82,6 +82,8 @@
     "emAmdas": "Consultation médicale multilingue 0120-339-266 · En semaine 10h00–16h00",
     "emFind": "Trouver un hôpital",
     "emFinds": "Guide en cas de malaise (site de la JNTO)",
+    "photoOpen": "Agrandir la photo",
+    "photoClose": "Fermer",
     "photoLoadError": "Impossible de charger la photo. Appuyez pour l'ouvrir.",
     "labelPetFeatures": "Signes distinctifs",
     "labelStatus": "Statut",

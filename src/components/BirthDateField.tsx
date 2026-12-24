@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ImeAwareInput } from './ImeAwareField'
+import { RequiredMark } from './RequiredField'
 import { BirthDateText } from './BirthDateText'
 import { toWareki } from '../lib/wareki'
 
@@ -58,10 +59,13 @@ export function BirthDateField({
   value,
   onChange,
   t,
+  required = false,
 }: {
   value: string
   onChange: (birthDate: string) => void
   t: (key: string) => string
+  /** 必ず入れる欄として「必須」の印を付けるか */
+  required?: boolean
 }) {
   const { i18n } = useTranslation()
   const lang = (i18n.language || 'ja').split('-')[0]
@@ -102,6 +106,7 @@ export function BirthDateField({
 
   const western = westernOf(era, yearText)
   const done = isCompleteBirthDate(value) && toWareki(value) !== null
+  const srRequired = <span className="sr-only">{t('register.a11yRequired')}</span>
   const hintId = `${id}-hint`
   const resultId = `${id}-result`
   const inputClass =
@@ -111,7 +116,7 @@ export function BirthDateField({
     <fieldset data-voice-date="birth" className="block">
       <legend className="mb-1.5 block text-sm font-medium text-stone-700">
         {t('register.labelBirthDate')}
-        <span className="sr-only">{t('register.a11yRequired')}</span>
+        {required ? <RequiredMark fallback={srRequired} /> : srRequired}
       </legend>
       <div className={`grid gap-2 ${showEra ? 'grid-cols-[1.1fr_1.35fr_0.8fr_0.8fr]' : 'grid-cols-3'}`}>
         {showEra && (

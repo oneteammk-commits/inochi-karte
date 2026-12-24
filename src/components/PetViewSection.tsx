@@ -1,3 +1,4 @@
+import { MedPhoto } from './MedPhoto'
 import { formatPetSexNeuter } from '../lib/petSexNeuter'
 import type { PetRegistrationRow } from '../types/petRegistration'
 import { PetQrBlock } from './PetQrBlock'
@@ -160,10 +161,13 @@ export function PetViewSection({ pets, t, lang = 'ja', owner, showQr = false }: 
               {pet.medication_photo_url && (
                 <div className="mb-3">
                   <p className="text-sm text-amber-900/70">{t('view.labelPetMedicinePhoto')}</p>
-                  <img
+                  <MedPhoto
                     src={pet.medication_photo_url}
                     alt={t('view.labelPetMedicinePhoto')}
-                    className="mt-1 max-h-48 w-full rounded-lg border border-amber-200 object-contain"
+                    errorText={t('view.photoLoadError')}
+                    openText={t('view.photoOpen')}
+                    closeText={t('view.photoClose')}
+                    thumbClass="mt-1 max-h-48 w-full rounded-lg border border-amber-200 object-contain"
                   />
                 </div>
               )}
@@ -191,14 +195,15 @@ export function PetViewSection({ pets, t, lang = 'ja', owner, showQr = false }: 
                   <p className="text-sm text-amber-900/70">{t('view.labelPetDocPhotos')}</p>
                   <div className="mt-1 grid grid-cols-2 gap-2">
                     {pet.document_photo_urls.map((src, i) => (
-                      <a key={src + i} href={src} target="_blank" rel="noopener noreferrer">
-                        <img
-                          src={src}
-                          alt={t('view.labelPetDocPhotos')}
-                          loading="lazy"
-                          className="w-full rounded-lg border border-amber-200 object-contain"
-                        />
-                      </a>
+                      <MedPhoto
+                        key={src + i}
+                        src={src}
+                        alt={t('view.labelPetDocPhotos')}
+                        errorText={t('view.photoLoadError')}
+                        openText={t('view.photoOpen')}
+                        closeText={t('view.photoClose')}
+                        thumbClass="w-full rounded-lg border border-amber-200 object-contain"
+                      />
                     ))}
                   </div>
                 </div>

@@ -22,6 +22,7 @@ import { StepPetSection } from './StepPetSection'
 import { createEmptyPetRow } from '../types/pet'
 import type { PetRow } from '../types/pet'
 import { readWhyMode, WhyModeContext } from './WhyHint'
+import { RequiredContext, RequiredField, RequiredMark, StepErrorTop } from './RequiredField'
 import { CompareContext, readVariant, type CompareState } from './CompareModes'
 import { ModeSelect } from './ModeSelect'
 import { PetQrBlock } from './PetQrBlock'
@@ -98,48 +99,49 @@ function toggleInList(list: string[], value: string): string[] {
   return [...list, value]
 }
 
-function validateRegistrationStep(key: StepKey, data: RegistrationFormState, t: (key: string) => string): string | null {
+/** 足りない欄を1つ見つける。field は、その欄のそばに知らせを出すための名前 */
+function validateRegistrationStep(key: StepKey, data: RegistrationFormState, t: (key: string) => string): { field: string; message: string } | null {
   switch (key) {
     case 'basic': {
-      if (!data.fullName.trim()) return t('register.errorName')
-      if (!data.birthDate) return t('register.errorBirthDate')
-      if (!isCompleteBirthDate(data.birthDate)) return t('register.errorBirthDateIncomplete')
+      if (!data.fullName.trim()) return { field: 'fullName', message: t('register.errorName') }
+      if (!data.birthDate) return { field: 'birthDate', message: t('register.errorBirthDate') }
+      if (!isCompleteBirthDate(data.birthDate)) return { field: 'birthDate', message: t('register.errorBirthDateIncomplete') }
       if (
         !resolveEmergencyRelationshipForSave(
           data.emergencyContactRelationshipKey,
           data.emergencyContactRelationshipOther,
         )
       ) {
-        return t('register.errorEmergencyRelationship')
+        return { field: 'relationship', message: t('register.errorEmergencyRelationship') }
       }
-      if (!data.emergencyContactName.trim()) return t('register.errorEmergencyName')
-      if (!data.emergencyContactPhone.trim()) return t('register.errorEmergencyPhone')
+      if (!data.emergencyContactName.trim()) return { field: 'emergencyName', message: t('register.errorEmergencyName') }
+      if (!data.emergencyContactPhone.trim()) return { field: 'emergencyPhone', message: t('register.errorEmergencyPhone') }
       return null
     }
     case 'region': {
       if (data.postalCode.replace(/\D/g, '').length !== 7) {
-        return t('register.errorPostalCode')
+        return { field: 'postalCode', message: t('register.errorPostalCode') }
       }
-      if (!data.prefecture) return t('register.errorPrefecture')
-      if (!data.city.trim()) return t('register.errorCity')
-      if (!data.facilityType) return t('register.errorFacilityType')
+      if (!data.prefecture) return { field: 'prefecture', message: t('register.errorPrefecture') }
+      if (!data.city.trim()) return { field: 'city', message: t('register.errorCity') }
+      if (!data.facilityType) return { field: 'facilityType', message: t('register.errorFacilityType') }
       return null
     }
     case 'pets': {
       // 「わたしとペット」: ペットの名前が1匹分は入っていること
-      if (!data.pets.some((p) => p.petName.trim())) return t('register.errorPetName')
+      if (!data.pets.some((p) => p.petName.trim())) return { field: 'petName', message: t('register.errorPetName') }
       return null
     }
     case 'owner': {
       // 「わたしとペット」: 飼い主はお名前と電話番号だけ必須。生年月日は入れるなら最後まで
-      if (!data.fullName.trim()) return t('register.errorName')
-      if (!data.emergencyContactPhone.trim()) return t('register.errorOwnerPhone')
-      if (data.birthDate && !isCompleteBirthDate(data.birthDate)) return t('register.errorBirthDateIncomplete')
+      if (!data.fullName.trim()) return { field: 'fullName', message: t('register.errorName') }
+      if (!data.emergencyContactPhone.trim()) return { field: 'emergencyPhone', message: t('register.errorOwnerPhone') }
+      if (data.birthDate && !isCompleteBirthDate(data.birthDate)) return { field: 'birthDate', message: t('register.errorBirthDateIncomplete') }
       return null
     }
     case 'password': {
-      if (!data.editPassword) return t('register.errorPassword')
-      if (!/^\d{4}$/.test(data.editPassword)) return t('register.errorPasswordFormat')
+      if (!data.editPassword) return { field: 'editPassword', message: t('register.errorPassword') }
+      if (!/^\d{4}$/.test(data.editPassword)) return { field: 'editPassword', message: t('register.errorPasswordFormat') }
       return null
     }
     default:
@@ -168,6 +170,10 @@ export function RegistrationForm() {
   const [wizard, setWizard] = useState<WizardState>({ step: 0, registrationId: null })
   const [form, setForm] = useState<RegistrationFormState>(initialForm)
   const [stepError, setStepError] = useState<string | null>(null)
+  // 足りない欄の名前。欄のそばに知らせを出す（欄に関係しない知らせのときは null で、ページの上に出す）
+  const [errorField, setErrorField] = useState<string | null>(null)
+  // 同じ欄が足りないまま「次へ」を何度押しても、そのたびに欄まで動かすための数
+  const [errorCount, setErrorCount] = useState(0)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const submitLockRef = useRef(false)
   // 音声ガイドが画面の項目を読むための入れ物
@@ -248,6 +254,24 @@ export function RegistrationForm() {
   }, [activeStep])
   const registrationId = wizard.registrationId
 
+  // 足りない欄があるときは、その欄が見えるところまで画面を動かす
+  useEffect(() => {
+    if (errorCount === 0) return
+    const box = formElRef.current?.querySelector('[data-field-error]')?.closest('[data-field]')
+    // 閉じてある「ほかの情報も入れる」の中の欄なら、開いてから動かす
+    const folded = box?.closest('details')
+    if (folded) folded.open = true
+    box?.scrollIntoView({ block: 'center' })
+  }, [errorCount])
+
+  // 足りなかった欄に入れたら、その知らせを消す
+  useEffect(() => {
+    if (!errorField) return
+    if (validateRegistrationStep(activeKey, form, t)?.field === errorField) return
+    setErrorField(null)
+    setStepError(null)
+  }, [form, activeKey, errorField, t])
+
   const qrPayload = useMemo(() => {
     if (!registrationId) return ''
     const base =
@@ -266,12 +290,17 @@ export function RegistrationForm() {
     const currentKey = currentSteps[Math.min(currentStep, currentSteps.length - 1)]
     const data = formRef.current
     if (photoUploadingRef.current > 0) {
+      setErrorField(null)
       setStepError(t('register.photoUploadWait'))
       return
     }
     const err = validateRegistrationStep(currentKey, data, t)
-    setStepError(err)
-    if (err) return
+    setStepError(err?.message ?? null)
+    setErrorField(err?.field ?? null)
+    if (err) {
+      setErrorCount((n) => n + 1)
+      return
+    }
     setStepError(null)
 
     if (currentKey === 'password') {
@@ -293,6 +322,7 @@ export function RegistrationForm() {
           registrationId: savedId,
         }))
       } catch (e) {
+        setErrorField(null)
         setStepError(e instanceof Error ? e.message : '登録に失敗しました。')
       } finally {
         submitLockRef.current = false
@@ -309,6 +339,7 @@ export function RegistrationForm() {
   }
 
   const goBack = () => {
+    setErrorField(null)
     setStepError(null)
     // 最初のページで「戻る」を押したら、登録の種類を選ぶ画面に戻る（声のご案内中は戻らない）
     if (wizardRef.current.step === 0) {
@@ -507,6 +538,7 @@ export function RegistrationForm() {
   return (
     <WhyModeContext.Provider value={whyMode}>
     <CompareContext.Provider value={compare}>
+    <RequiredContext.Provider value={{ show: true, field: errorField, message: stepError }}>
     <div
       className="min-h-screen bg-stone-100 pb-16 pt-6 sm:pt-10"
       data-imp={compare.imp}
@@ -623,6 +655,7 @@ error={stepError}
         )}
       </main>
     </div>
+    </RequiredContext.Provider>
     </CompareContext.Provider>
     </WhyModeContext.Provider>
   )
@@ -665,15 +698,6 @@ function StepIndicator({ current, labels }: { current: number; labels: string[] 
   )
 }
 
-function FieldError({ message }: { message: string | null }) {
-  if (!message) return null
-  return (
-    <p role="alert" className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 ring-1 ring-red-100">
-      {message}
-    </p>
-  )
-}
-
 export function StepBasic({
   form,
   onChange,
@@ -690,19 +714,22 @@ export function StepBasic({
       <h2 id="step-basic-title" className="mb-6 text-lg font-bold text-stone-900">
         {t('register.basicTitle')}
       </h2>
-      <FieldError message={error} />
+      <StepErrorTop message={error} />
       <div className="space-y-5">
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-stone-700">{t('register.labelName')}</span>
-          <ImeAwareInput
-            autoComplete="name"
-            aria-required="true"
-            value={form.fullName}
-            onValueChange={(v) => onChange({ fullName: v })}
-            className="w-full rounded-xl border border-stone-300 px-4 py-3 text-stone-900 outline-none ring-brand/30 transition focus:border-brand focus:ring-2"
-            placeholder={t('register.placeholderName')}
-          />
-        </label>
+        <RequiredField name="fullName">
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-stone-700">{t('register.labelName')}<RequiredMark /></span>
+            <ImeAwareInput
+              autoComplete="name"
+              aria-required="true"
+              aria-label={t('register.labelName')}
+              value={form.fullName}
+              onValueChange={(v) => onChange({ fullName: v })}
+              className="w-full rounded-xl border border-stone-300 px-4 py-3 text-stone-900 outline-none ring-brand/30 transition focus:border-brand focus:ring-2"
+              placeholder={t('register.placeholderName')}
+            />
+          </label>
+        </RequiredField>
         <label className="block">
           <span className="mb-1.5 block text-sm font-medium text-stone-700">{t('register.labelFurigana')}</span>
           <ImeAwareInput
@@ -712,29 +739,36 @@ export function StepBasic({
             placeholder={t('register.placeholderFurigana')}
           />
         </label>
-        <BirthDateField value={form.birthDate} onChange={(birthDate) => onChange({ birthDate })} t={t} />
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-stone-700">
-            {t('register.labelEmergencyRelationship')}
-          </span>
-          <EmergencyRelationshipField
-            relationshipKey={form.emergencyContactRelationshipKey}
-            relationshipOther={form.emergencyContactRelationshipOther}
-            onChange={onChange}
-            t={t}
-          />
-        </label>
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-stone-700">{t('register.labelEmergencyName')}</span>
-          <ImeAwareInput
-            type="text"
-            aria-required="true"
-            value={form.emergencyContactName}
-            onValueChange={(v) => onChange({ emergencyContactName: v })}
-            className="w-full rounded-xl border border-stone-300 px-4 py-3 text-stone-900 outline-none ring-brand/30 transition focus:border-brand focus:ring-2"
-            placeholder={t('register.placeholderEmergencyName')}
-          />
-        </label>
+        <RequiredField name="birthDate">
+          <BirthDateField value={form.birthDate} onChange={(birthDate) => onChange({ birthDate })} t={t} required />
+        </RequiredField>
+        <RequiredField name="relationship">
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-stone-700">
+              {t('register.labelEmergencyRelationship')}<RequiredMark />
+            </span>
+            <EmergencyRelationshipField
+              relationshipKey={form.emergencyContactRelationshipKey}
+              relationshipOther={form.emergencyContactRelationshipOther}
+              onChange={onChange}
+              t={t}
+            />
+          </label>
+        </RequiredField>
+        <RequiredField name="emergencyName">
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-stone-700">{t('register.labelEmergencyName')}<RequiredMark /></span>
+            <ImeAwareInput
+              type="text"
+              aria-required="true"
+              aria-label={t('register.labelEmergencyName')}
+              value={form.emergencyContactName}
+              onValueChange={(v) => onChange({ emergencyContactName: v })}
+              className="w-full rounded-xl border border-stone-300 px-4 py-3 text-stone-900 outline-none ring-brand/30 transition focus:border-brand focus:ring-2"
+              placeholder={t('register.placeholderEmergencyName')}
+            />
+          </label>
+        </RequiredField>
         <label className="block">
           <span className="mb-1.5 block text-sm font-medium text-stone-700">{t('register.labelEmergencyFurigana')}</span>
           <ImeAwareInput
@@ -745,19 +779,22 @@ export function StepBasic({
             placeholder={t('register.placeholderEmergencyFurigana')}
           />
         </label>
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-stone-700">{t('register.labelEmergencyPhone')}</span>
-          <input
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            aria-required="true"
-            value={form.emergencyContactPhone}
-            onChange={(e) => onChange({ emergencyContactPhone: e.target.value })}
-            className="w-full rounded-xl border border-stone-300 px-4 py-3 text-stone-900 outline-none ring-brand/30 transition focus:border-brand focus:ring-2"
-            placeholder={t('register.placeholderEmergencyPhone')}
-          />
-        </label>
+        <RequiredField name="emergencyPhone">
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-stone-700">{t('register.labelEmergencyPhone')}<RequiredMark /></span>
+            <input
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              aria-required="true"
+              aria-label={t('register.labelEmergencyPhone')}
+              value={form.emergencyContactPhone}
+              onChange={(e) => onChange({ emergencyContactPhone: e.target.value })}
+              className="w-full rounded-xl border border-stone-300 px-4 py-3 text-stone-900 outline-none ring-brand/30 transition focus:border-brand focus:ring-2"
+              placeholder={t('register.placeholderEmergencyPhone')}
+            />
+          </label>
+        </RequiredField>
       </div>
     </section>
   )
@@ -791,48 +828,52 @@ function StepOwner({
         {t('register.ownerTitle')}
       </h2>
       <p className="mb-6 text-sm font-medium text-stone-700">{t('register.ownerSubtitle')}</p>
-      <FieldError message={error} />
+      <StepErrorTop message={error} />
       <div className="space-y-5">
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-semibold text-stone-800">
-            {t('register.labelOwnerName')}
-            <span className="ml-1.5 rounded border border-red-800 bg-red-50 px-1.5 py-px text-[11px] font-bold text-red-900">
-              {t('register.required')}
+        <RequiredField name="fullName">
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-semibold text-stone-800">
+              {t('register.labelOwnerName')}
+              <span className="ml-1.5 rounded border border-red-800 bg-red-50 px-1.5 py-px text-[11px] font-bold text-red-900">
+                {t('register.required')}
+              </span>
             </span>
-          </span>
-          <ImeAwareInput
-            autoComplete="name"
-            aria-required="true"
-            aria-label={t('register.labelOwnerName')}
-            value={form.fullName}
-            onValueChange={(v) => onChange({ fullName: v })}
-            className={fieldClass}
-            placeholder={t('register.placeholderName')}
-          />
-        </label>
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-semibold text-stone-800">
-            {t('register.labelOwnerPhone')}
-            <span className="ml-1.5 rounded border border-red-800 bg-red-50 px-1.5 py-px text-[11px] font-bold text-red-900">
-              {t('register.required')}
+            <ImeAwareInput
+              autoComplete="name"
+              aria-required="true"
+              aria-label={t('register.labelOwnerName')}
+              value={form.fullName}
+              onValueChange={(v) => onChange({ fullName: v })}
+              className={fieldClass}
+              placeholder={t('register.placeholderName')}
+            />
+          </label>
+        </RequiredField>
+        <RequiredField name="emergencyPhone">
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-semibold text-stone-800">
+              {t('register.labelOwnerPhone')}
+              <span className="ml-1.5 rounded border border-red-800 bg-red-50 px-1.5 py-px text-[11px] font-bold text-red-900">
+                {t('register.required')}
+              </span>
             </span>
-          </span>
-          <input
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            aria-required="true"
-            aria-label={t('register.labelOwnerPhone')}
-            aria-describedby="hint-owner-phone"
-            value={form.emergencyContactPhone}
-            onChange={(e) => onChange({ emergencyContactPhone: e.target.value })}
-            className={fieldClass}
-            placeholder={t('register.placeholderEmergencyPhone')}
-          />
-          <p id="hint-owner-phone" className="mt-1.5 text-xs font-medium leading-relaxed text-stone-700">
-            {t('register.hintOwnerPhone')}
-          </p>
-        </label>
+            <input
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              aria-required="true"
+              aria-label={t('register.labelOwnerPhone')}
+              aria-describedby="hint-owner-phone"
+              value={form.emergencyContactPhone}
+              onChange={(e) => onChange({ emergencyContactPhone: e.target.value })}
+              className={fieldClass}
+              placeholder={t('register.placeholderEmergencyPhone')}
+            />
+            <p id="hint-owner-phone" className="mt-1.5 text-xs font-medium leading-relaxed text-stone-700">
+              {t('register.hintOwnerPhone')}
+            </p>
+          </label>
+        </RequiredField>
 
         <details className="rounded-xl border border-stone-300 bg-stone-50 p-4" open={hasExtra}>
           <summary className="cursor-pointer text-sm font-bold text-stone-800">{t('register.ownerMore')}</summary>
@@ -846,7 +887,9 @@ function StepOwner({
                 placeholder={t('register.placeholderFurigana')}
               />
             </label>
-            <BirthDateField value={form.birthDate} onChange={(birthDate) => onChange({ birthDate })} t={t} />
+            <RequiredField name="birthDate">
+              <BirthDateField value={form.birthDate} onChange={(birthDate) => onChange({ birthDate })} t={t} />
+            </RequiredField>
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium text-stone-700">
                 {t('register.labelEmergencyRelationship')}
@@ -923,66 +966,73 @@ export function StepRegion({
       <h2 id="step-region-title" className="mb-6 text-lg font-bold text-stone-900">
         {t('register.regionTitle')}
       </h2>
-      <FieldError message={error} />
+      <StepErrorTop message={error} />
       <div className="space-y-5">
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-stone-700">
-            {t('register.labelPostalCode')}
-          </span>
-          <ImeAwareInput
-            autoComplete="postal-code"
-            inputMode="numeric"
-            aria-required="true"
-            maxLength={8}
-            placeholder={t('register.placeholderPostalCode')}
-            value={form.postalCode ?? ''}
-            onValueChange={handlePostalCodeChange}
-            className="w-full rounded-xl border border-stone-300 px-4 py-3 text-stone-900 outline-none ring-brand/30 transition focus:border-brand focus:ring-2"
-          />
-          <span role="status" className="block">
-            {postalLookupLoading && (
-              <span className="mt-1.5 block text-xs text-stone-500">{t('register.postalLookupLoading')}</span>
-            )}
-            {postalLookupError && (
-              <span className="mt-1.5 block text-xs text-amber-700">{postalLookupError}</span>
-            )}
-          </span>
-        </label>
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-stone-700">
-            {t('register.labelPrefecture')}
-          </span>
-          <select
-            aria-label={t('register.labelPrefecture')}
-            aria-required="true"
-            value={form.prefecture}
-            onChange={(e) => onChange({ prefecture: e.target.value })}
-            className="w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-stone-900 outline-none ring-brand/30 transition focus:border-brand focus:ring-2"
-          >
-            <option value="">{t('register.selectPlaceholder')}</option>
-            {PREFECTURES.map((p) => (
-              <option key={p} value={p}>
-{t(`prefectures.${p}`)}              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-stone-700">
-            {t('register.labelCity')}
-          </span>
-          <ImeAwareInput
-            aria-required="true"
-            aria-label={t('register.labelCity')}
-            aria-describedby="hint-city"
-            value={form.city}
-            onValueChange={(v) => onChange({ city: v })}
-            className="w-full rounded-xl border border-stone-300 bg-stone-50 px-4 py-3 text-stone-900 outline-none ring-brand/30 transition focus:border-brand focus:ring-2"
-            placeholder={t('register.placeholderCity')}
-          />
-          <p id="hint-city" className="mt-1.5 text-xs leading-relaxed text-stone-500">
-            {t('register.hintCity')}
-          </p>
-        </label>
+        <RequiredField name="postalCode">
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-stone-700">
+              {t('register.labelPostalCode')}<RequiredMark />
+            </span>
+            <ImeAwareInput
+              autoComplete="postal-code"
+              inputMode="numeric"
+              aria-required="true"
+              aria-label={t('register.labelPostalCode')}
+              maxLength={8}
+              placeholder={t('register.placeholderPostalCode')}
+              value={form.postalCode ?? ''}
+              onValueChange={handlePostalCodeChange}
+              className="w-full rounded-xl border border-stone-300 px-4 py-3 text-stone-900 outline-none ring-brand/30 transition focus:border-brand focus:ring-2"
+            />
+            <span role="status" className="block">
+              {postalLookupLoading && (
+                <span className="mt-1.5 block text-xs text-stone-500">{t('register.postalLookupLoading')}</span>
+              )}
+              {postalLookupError && (
+                <span className="mt-1.5 block text-xs text-amber-700">{postalLookupError}</span>
+              )}
+            </span>
+          </label>
+        </RequiredField>
+        <RequiredField name="prefecture">
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-stone-700">
+              {t('register.labelPrefecture')}<RequiredMark />
+            </span>
+            <select
+              aria-label={t('register.labelPrefecture')}
+              aria-required="true"
+              value={form.prefecture}
+              onChange={(e) => onChange({ prefecture: e.target.value })}
+              className="w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-stone-900 outline-none ring-brand/30 transition focus:border-brand focus:ring-2"
+            >
+              <option value="">{t('register.selectPlaceholder')}</option>
+              {PREFECTURES.map((p) => (
+                <option key={p} value={p}>
+  {t(`prefectures.${p}`)}              </option>
+              ))}
+            </select>
+          </label>
+        </RequiredField>
+        <RequiredField name="city">
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-stone-700">
+              {t('register.labelCity')}<RequiredMark />
+            </span>
+            <ImeAwareInput
+              aria-required="true"
+              aria-label={t('register.labelCity')}
+              aria-describedby="hint-city"
+              value={form.city}
+              onValueChange={(v) => onChange({ city: v })}
+              className="w-full rounded-xl border border-stone-300 bg-stone-50 px-4 py-3 text-stone-900 outline-none ring-brand/30 transition focus:border-brand focus:ring-2"
+              placeholder={t('register.placeholderCity')}
+            />
+            <p id="hint-city" className="mt-1.5 text-xs leading-relaxed text-stone-500">
+              {t('register.hintCity')}
+            </p>
+          </label>
+        </RequiredField>
         <label className="block">
           <span className="mb-1.5 block text-sm font-medium text-stone-700">
             {t('register.labelAddressDetail')}
@@ -1014,22 +1064,24 @@ export function StepRegion({
           />
         </label>
         )}
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-stone-700">{t('register.labelFacilityType')}</span>
-          <select
-            aria-label={t('register.labelFacilityType')}
-            aria-required="true"
-            value={form.facilityType}
-            onChange={(e) => onChange({ facilityType: e.target.value })}
-            className="w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-stone-900 outline-none ring-brand/30 transition focus:border-brand focus:ring-2"
-          >
-            <option value="">{t('register.selectPlaceholder')}</option>
-            {FACILITY_TYPES.map((type) => (
-              <option key={type} value={type}>
-{t(`facilityTypes.${type}`)}              </option>
-            ))}
-          </select>
-        </label>
+        <RequiredField name="facilityType">
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-stone-700">{t('register.labelFacilityType')}<RequiredMark /></span>
+            <select
+              aria-label={t('register.labelFacilityType')}
+              aria-required="true"
+              value={form.facilityType}
+              onChange={(e) => onChange({ facilityType: e.target.value })}
+              className="w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-stone-900 outline-none ring-brand/30 transition focus:border-brand focus:ring-2"
+            >
+              <option value="">{t('register.selectPlaceholder')}</option>
+              {FACILITY_TYPES.map((type) => (
+                <option key={type} value={type}>
+  {t(`facilityTypes.${type}`)}              </option>
+              ))}
+            </select>
+          </label>
+        </RequiredField>
         {form.facilityType.includes('その他') && (
           <label className="block">
             <span className="mb-1.5 block text-sm font-medium text-stone-700">{t('register.labelOtherFacility')}</span>
@@ -1102,7 +1154,7 @@ export function StepMedicalTags({
       <p className="mb-6 text-sm text-stone-600">
         {t('register.medicalTagsSubtitle')}
       </p>
-      <FieldError message={error} />
+      <StepErrorTop message={error} />
       <div className="space-y-8">
         <div>
           <TagGrid
@@ -1190,7 +1242,7 @@ export function StepMedications({
       <p className="mb-6 text-sm text-stone-600">
         {t('register.medicationsSubtitle')}
       </p>
-      <FieldError message={error} />
+      <StepErrorTop message={error} />
 
       <div className="space-y-6">
         {form.medications.map((med, index) => (
@@ -1234,7 +1286,7 @@ function StepEditPassword({
       <h2 id="step-edit-password-title" className="mb-6 text-lg font-bold text-stone-900">
         {t('register.editPasswordTitle')}
       </h2>
-      <FieldError message={error} />
+      <StepErrorTop message={error} />
       <div className="space-y-5">
         <div className="rounded-xl bg-stone-50 p-4 text-sm text-stone-700">
           <p className="mb-2 font-semibold text-stone-900">
@@ -1246,22 +1298,25 @@ function StepEditPassword({
             <li>{t('register.editPasswordRule3')}</li>
           </ul>
         </div>
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-stone-700">
-            {t('register.editPasswordLabel')}
-          </span>
-          <ImeAwareInput
-            type="password"
-            inputMode="numeric"
-            maxLength={4}
-            autoComplete="off"
-            aria-required="true"
-            value={form.editPassword}
-            onValueChange={(v) => onChange({ editPassword: v.replace(/[^0-9]/g, '') })}
-            className="w-full rounded-xl border border-stone-300 px-4 py-3 text-center text-2xl tracking-[0.5em] text-stone-900 outline-none ring-brand/30 transition focus:border-brand focus:ring-2"
-            placeholder="••••"
-          />
-        </label>
+        <RequiredField name="editPassword">
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-stone-700">
+              {t('register.editPasswordLabel')}<RequiredMark />
+            </span>
+            <ImeAwareInput
+              type="password"
+              inputMode="numeric"
+              maxLength={4}
+              autoComplete="off"
+              aria-required="true"
+              aria-label={t('register.editPasswordLabel')}
+              value={form.editPassword}
+              onValueChange={(v) => onChange({ editPassword: v.replace(/[^0-9]/g, '') })}
+              className="w-full rounded-xl border border-stone-300 px-4 py-3 text-center text-2xl tracking-[0.5em] text-stone-900 outline-none ring-brand/30 transition focus:border-brand focus:ring-2"
+              placeholder="••••"
+            />
+          </label>
+        </RequiredField>
       </div>
     </section>
   )

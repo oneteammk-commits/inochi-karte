@@ -82,6 +82,8 @@
     "emAmdas": "Multilingual medical consultation 0120-339-266 · Weekdays 10:00–16:00 (JST)",
     "emFind": "Find a hospital",
     "emFinds": "Guide for when you are feeling ill (JNTO website)",
+    "photoOpen": "Enlarge photo",
+    "photoClose": "Close",
     "photoLoadError": "Photo could not be loaded. Tap to open.",
     "labelPetFeatures": "Features",
     "labelStatus": "Status",

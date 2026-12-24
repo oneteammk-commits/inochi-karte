@@ -43,7 +43,8 @@ export function ResidenceField({ form, onChange, t }: Props) {
 
 /**
  * 「海外に住んでいる」を選んだ人の欄。必須は住んでいる国・地域だけ。
- * 宿泊先の名前と出発予定日は、両方とも空欄なら任意。片方を入れたら、もう片方も必須になる
+ * 宿泊先の名前と出発予定日は、両方とも空欄でよい。片方を入れたら、もう片方も必須の印になる。
+ * 空欄のときに「(任意)」とは書かず、下の注意書き（hintStay）で伝える（12/24 近藤さん決定）
  * （validateAbroad と同じ決まり。出発予定日の翌日からカルテに宿泊先を出さないため、日付が要る）
  */
 export function AbroadFields({ form, onChange, t }: Props) {
@@ -53,8 +54,7 @@ export function AbroadFields({ form, onChange, t }: Props) {
   const nationalities = useMemo(() => countryOptions(NATIONALITY_CODES, lang), [lang])
   const optional = <span className="ml-1.5 font-normal text-stone-500">{t('register.optional')}</span>
   const stay = !!form.stayName.trim() || !!form.stayUntil
-  const stayMark = stay ? <RequiredMark always /> : optional
-  const stayLabel = (label: string) => (stay ? label : `${label}${t('register.optional')}`)
+  const stayMark = stay && <RequiredMark always />
   return (
     <>
       <RequiredField name="residenceCountry">
@@ -106,7 +106,7 @@ export function AbroadFields({ form, onChange, t }: Props) {
           </span>
           <ImeAwareInput
             type="text"
-            aria-label={stayLabel(t('register.labelStayName'))}
+            aria-label={t('register.labelStayName')}
             aria-required={stay}
             aria-describedby="hint-stay"
             value={form.stayName}
@@ -124,7 +124,7 @@ export function AbroadFields({ form, onChange, t }: Props) {
           </span>
           <input
             type="date"
-            aria-label={stayLabel(t('register.labelStayUntil'))}
+            aria-label={t('register.labelStayUntil')}
             aria-required={stay}
             aria-describedby="hint-stay"
             value={form.stayUntil}
@@ -133,7 +133,10 @@ export function AbroadFields({ form, onChange, t }: Props) {
           />
         </label>
       </RequiredField>
-      <p id="hint-stay" className="text-xs leading-relaxed text-stone-500">
+      <p
+        id="hint-stay"
+        className="whitespace-pre-line rounded-xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-base font-bold leading-relaxed text-stone-900"
+      >
         {t('register.hintStay')}
       </p>
     </>

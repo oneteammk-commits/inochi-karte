@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatDisplayAddress } from '../lib/formatAddress'
 import { fetchCard } from '../lib/cardApi'
+import { getMyCards } from '../lib/storage'
 import { QRCodeSVG, QRCodeCanvas } from 'qrcode.react'
 import { downloadOmamoriCard, downloadQrOnly, downloadWatchQr } from '../lib/omamoriCard'
 import { downloadTagPdf } from '../lib/tagPdf'
@@ -15,6 +16,7 @@ import { downloadCardCsv } from '../lib/cardCsv'
 
 export function ViewPage({ id }: { id: string }) {
   const { t, i18n } = useTranslation()
+  const [isOwnDevice] = useState(() => getMyCards().some((c) => c.id === id))
   const [data, setData] = useState<any>(null)
   const [pets, setPets] = useState<PetRegistrationRow[]>([])
   const [loading, setLoading] = useState(true)
@@ -286,6 +288,16 @@ export function ViewPage({ id }: { id: string }) {
               緊急時には<br />二次元コードを読み込んで<br />健康情報をみてください
             </p>
           </div>
+          {/* ご本人が救急隊員の方に言う一言。登録した端末で開いたときだけ出す（読み取った側の画面には出さない） */}
+          {isOwnDevice && (
+            <div data-say-phrase className="mx-auto mb-3 max-w-[340px] bg-[#FDF7EC] px-3 py-3 text-center text-[#374A66]">
+              <p lang="ja" className="text-xl font-bold leading-snug">
+                <span className="inline-block">「私の命のカルテを</span>
+                <span className="inline-block">見てください」</span>
+              </p>
+              {t('view.sayPhrase') && <p className="mt-1 text-base leading-snug">{t('view.sayPhrase')}</p>}
+            </div>
+          )}
           {/* 読み取り方。救急隊員の方が読む文なので、全言語で日本語のまま出す */}
           <p lang="ja" data-read-how className="mb-2 text-sm font-bold text-black text-center">
             <span className="inline-block">スマホやタブレットのカメラで読み取ると、</span>

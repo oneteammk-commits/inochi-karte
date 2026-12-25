@@ -1230,7 +1230,7 @@ onToggle={(tag) => onChange({ chronicTags: toggleInList(form.chronicTags, tag) }
           value={form.dailyNotes}
           onValueChange={(v) => onChange({ dailyNotes: v })}
           placeholder={t('register.placeholderDailyNotes')}
-          rows={4}
+          rows={5}
         />
       </div>
     </section>

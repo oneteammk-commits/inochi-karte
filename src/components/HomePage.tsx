@@ -6,7 +6,7 @@ import { fetchCardsSummary } from '../lib/cardApi'
 
 export function HomePage() {
   const { t, i18n } = useTranslation()
-  const [myCards, setMyCards] = useState<MyCard[]>([])
+  const [myCards, setMyCards] = useState<MyCard[]>(() => getMyCards())
   const [emergencyPhone, setEmergencyPhone] = useState<string | null>(null)
   const [langOpen, setLangOpen] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<MyCard | null>(null)
@@ -75,6 +75,9 @@ export function HomePage() {
     }
   }, [])
 
+  // まだ登録していない人には、登録ボタンを大きく、119番と違う色で見せる
+  const isFirst = myCards.length === 0
+
   const changeLanguage = (lng: string) => {
     i18n.changeLanguage(lng)
     setLangOpen(false)
@@ -99,7 +102,7 @@ export function HomePage() {
 
       <div className="max-w-lg mx-auto">
         <header className="mb-6 text-center mt-12">
-          <div className="mb-4 flex justify-center"><img src="/icon-192x192.png" alt="命のカルテ" className="w-24 h-24 rounded-2xl shadow-md" /></div>
+          <div className={(isFirst ? "mb-2" : "mb-4") + " flex justify-center"}><img src="/icon-192x192.png" alt="命のカルテ" className={(isFirst ? "w-16 h-16" : "w-24 h-24") + " rounded-2xl shadow-md"} /></div>
           <h1 className="text-3xl font-bold tracking-tight text-black">{t('home.title')}</h1>
           <p className="mt-3 text-base text-black leading-relaxed">{t('home.subtitle')}</p>
         </header>
@@ -123,7 +126,14 @@ export function HomePage() {
         </div>
 
         <div className="space-y-4">
-          <a href="/register" className="block w-full bg-red-700 hover:bg-red-800 text-white text-center py-5 rounded-2xl text-lg font-bold shadow-md">
+          <a
+            href="/register"
+            style={{ color: '#ffffff' }}
+            className={
+              'block w-full text-center rounded-2xl font-bold shadow-md ' +
+              (isFirst ? 'bg-[#1B3A5C] hover:opacity-90 px-2 py-7 text-2xl' : 'bg-red-700 hover:bg-red-800 py-5 text-lg')
+            }
+          >
             {myCards.length > 0 ? t('home.buttonRegisterFamily') : t('home.buttonRegister')}
           </a>
 
